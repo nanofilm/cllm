@@ -72,25 +72,27 @@ def main() -> int:
 
     base = f"http://127.0.0.1:{host_port}"
     checks = [
-        ("GET", f"{base}/health", None),
-        ("POST", f"{base}/v1/completions", b'{"prompt":"hello","max_tokens":4}'),
-        ("POST", f"{base}/v1/chat/completions", b'{"messages":[{"role":"user","content":"hi"}]}'),
-        ("GET", f"{base}/v1/models", None),
+        ("GET", f"{base}/health", None, 200),
+        ("POST", f"{base}/health", None, 405),
+        ("POST", f"{base}/v1/completions", b'{"prompt":"hello","max_tokens":4}', 200),
+        ("POST", f"{base}/v1/chat/completions", b'{"messages":[{"role":"user","content":"hi"}]}', 200),
+        ("GET", f"{base}/v1/models", None, 200),
     ]
 
     failures = 0
-    for method, url, body in checks:
+    for method, url, body, expected_status in checks:
         req = urllib.request.Request(url, data=body, method=method)
         req.add_header("Content-Type", "application/json")
         try:
             with urllib.request.urlopen(req, timeout=5) as resp:
                 data = resp.read().decode("utf-8", errors="replace")
-                print(f"{method} {url} -> {resp.status}: {data[:120]}")
-                if resp.status != 200:
+                print(f"{method} {url} -> {resp.status} (expected {expected_status}): {data[:120]}")
+                if resp.status != expected_status:
                     failures += 1
         except urllib.error.HTTPError as exc:
-            print(f"{method} {url} -> HTTP {exc.code}")
-            failures += 1
+            print(f"{method} {url} -> HTTP {exc.code} (expected {expected_status})")
+            if exc.code != expected_status:
+                failures += 1
         except Exception as exc:
             print(f"{method} {url} -> ERROR: {exc}")
             failures += 1
