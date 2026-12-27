@@ -5,6 +5,7 @@
 #ifndef NETWORK_H
 #define NETWORK_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -41,6 +42,7 @@ int network_receive_packet(char* buffer, size_t* length);
 int network_send_packet(const char* buffer, size_t length);
 int http_parse_request(const char* raw_request, size_t length, http_request_t* request);
 int http_generate_response(const http_response_t* response, char* buffer, size_t* length);
+bool http_path_is(const char* path, const char* route);
 int route_request(http_request_t* request, http_response_t* response);
 
 // Simple networking loop (polls NIC, logs frames, optional echo)

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Routes match exact paths and ignore query strings, so `/health?x=1` works and `/tokenizer` is a 404 (#34).
 - `strncmp` compares bytes as unsigned, so strings with bytes above 0x7F
   sort correctly.
 

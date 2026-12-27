@@ -78,6 +78,18 @@ int main(void) {
     EXPECT("missing request line CRLF rejected", parse("GET /health HTTP/1.1") != 0);
     EXPECT("request line without path rejected", parse("GET\r\n\r\n") != 0);
 
+    // Route matching ignores query strings and requires exact path matches.
+    EXPECT("exact path matches", http_path_is("/health", "/health"));
+    EXPECT("path with query matches", http_path_is("/health?x=1", "/health"));
+    EXPECT("path with empty query matches", http_path_is("/health?", "/health"));
+    EXPECT("/v1/models with query matches", http_path_is("/v1/models?x=1", "/v1/models"));
+    EXPECT("/healthz does not match /health", !http_path_is("/healthz", "/health"));
+    EXPECT("/tokenizer does not match /tokenize", !http_path_is("/tokenizer", "/tokenize"));
+    EXPECT("/v1/modelsX does not match /v1/models", !http_path_is("/v1/modelsX", "/v1/models"));
+    EXPECT("/completions does not match /completion", !http_path_is("/completions", "/completion"));
+    EXPECT("NULL inputs do not match", !http_path_is(NULL, "/health") && !http_path_is("/health", NULL));
+    EXPECT("empty path does not match", !http_path_is("", "/health"));
+
     printf("======================\n");
     printf("Results: %d passed, %d failed\n", passed, failed);
     return failed == 0 ? 0 : 1;

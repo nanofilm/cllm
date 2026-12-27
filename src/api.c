@@ -72,6 +72,14 @@ int handle_completion(http_response_t* response) {
     return 0;
 }
 
+static int method_not_allowed(http_response_t* response) {
+    response->status_code = 405;
+    safe_strcpy(response->body, sizeof(response->body),
+                "{\"error\":\"method not allowed\"}");
+    response->body_length = strlen(response->body);
+    return 0;
+}
+
 // Route HTTP requests to appropriate handlers
 int route_request(http_request_t* request, http_response_t* response) {
     // Default headers
@@ -79,42 +87,48 @@ int route_request(http_request_t* request, http_response_t* response) {
                 "Content-Type: application/json\r\n");
 
     // V1 API routes (llama.cpp compatible)
-    if (strncmp(request->path, "/v1/completions", 15) == 0) {
+    if (http_path_is(request->path, "/v1/completions")) {
         return handle_v1_completions(request, response);
     }
-    if (strncmp(request->path, "/v1/chat/completions", 20) == 0) {
+    if (http_path_is(request->path, "/v1/chat/completions")) {
         return handle_v1_chat_completions(request, response);
     }
-    if (strncmp(request->path, "/v1/embeddings", 14) == 0) {
+    if (http_path_is(request->path, "/v1/embeddings")) {
         return handle_v1_embeddings(request, response);
     }
-    if (strncmp(request->path, "/v1/models", 10) == 0) {
+    if (http_path_is(request->path, "/v1/models")) {
         return handle_v1_models(request, response);
     }
-    if (strncmp(request->path, "/tokenize", 9) == 0) {
+    if (http_path_is(request->path, "/tokenize")) {
         return handle_tokenize(request, response);
     }
-    if (strncmp(request->path, "/detokenize", 11) == 0) {
+    if (http_path_is(request->path, "/detokenize")) {
         return handle_detokenize(request, response);
     }
 
     // Legacy routes
-    if (strncmp(request->path, "/health", 8) == 0) {
+    if (http_path_is(request->path, "/health")) {
+        if (strcmp(request->method, "GET") != 0) {
+            return method_not_allowed(response);
+        }
         int rc = handle_health_check(response);
         response->body_length = strlen(response->body);
         return rc;
     }
-    if (strncmp(request->path, "/model/metadata", 15) == 0) {
+    if (http_path_is(request->path, "/model/metadata")) {
+        if (strcmp(request->method, "GET") != 0) {
+            return method_not_allowed(response);
+        }
         int rc = handle_model_metadata(response);
         response->body_length = strlen(response->body);
         return rc;
     }
-    if (strncmp(request->path, "/model/load", 12) == 0) {
+    if (http_path_is(request->path, "/model/load")) {
         int rc = handle_load_model(response);
         response->body_length = strlen(response->body);
         return rc;
     }
-    if (strncmp(request->path, "/completion", 11) == 0) {
+    if (http_path_is(request->path, "/completion")) {
         int rc = handle_completion(response);
         response->body_length = strlen(response->body);
         return rc;

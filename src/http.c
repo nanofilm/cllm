@@ -99,6 +99,21 @@ static int parse_request_line(const char* line, http_request_t* request) {
     
     return 0;
 }
+// Compare a request path against an exact route, ignoring any query string.
+bool http_path_is(const char* path, const char* route) {
+    if (!path || !route) {
+        return false;
+    }
+    size_t i = 0;
+    while (route[i] != '\0') {
+        if (path[i] != route[i]) {
+            return false;
+        }
+        i++;
+    }
+    return path[i] == '\0' || path[i] == '?';
+}
+
 // Parse HTTP request
 int http_parse_request(const char* raw_request, size_t length, http_request_t* request) {
     if (!raw_request || !request || length == 0 || length > HTTP_REQUEST_BODY_SIZE + 4096) {
