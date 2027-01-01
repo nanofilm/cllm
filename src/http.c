@@ -207,39 +207,42 @@ int http_parse_request(const char* raw_request, size_t length, http_request_t* r
     return 0;
 }
 
+static const struct {
+    int code;
+    const char* phrase;
+} http_reasons[] = {
+    {200, "OK"},
+    {400, "Bad Request"},
+    {401, "Unauthorized"},
+    {403, "Forbidden"},
+    {404, "Not Found"},
+    {405, "Method Not Allowed"},
+    {413, "Payload Too Large"},
+    {422, "Unprocessable Entity"},
+    {429, "Too Many Requests"},
+    {500, "Internal Server Error"},
+    {501, "Not Implemented"},
+    {503, "Service Unavailable"},
+};
+
+static const char* http_reason_phrase(int code) {
+    for (size_t i = 0; i < sizeof(http_reasons) / sizeof(http_reasons[0]); i++) {
+        if (http_reasons[i].code == code) {
+            return http_reasons[i].phrase;
+        }
+    }
+    return "Unknown";
+}
+
 // Generate HTTP response
 int http_generate_response(const http_response_t* response, char* buffer, size_t* length) {
     // Format status line
     char status_line[64];
     int status_len;
 
-    switch (response->status_code) {
-        case 200:
-            status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 200 OK\r\n");
-            break;
-        case 400:
-            status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 400 Bad Request\r\n");
-            break;
-        case 404:
-            status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 404 Not Found\r\n");
-            break;
-        case 405:
-            status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 405 Method Not Allowed\r\n");
-            break;
-        case 422:
-            status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 422 Unprocessable Entity\r\n");
-            break;
-        case 500:
-            status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 500 Internal Server Error\r\n");
-            break;
-        case 503:
-            status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 503 Service Unavailable\r\n");
-            break;
-        default:
-            status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 200 OK\r\n");
-            break;
-    }
-    
+    status_len = snprintf(status_line, sizeof(status_line), "HTTP/1.1 %d %s\r\n",
+                          response->status_code, http_reason_phrase(response->status_code));
+
     // Copy status line to buffer
     if (status_len < 0 || (size_t)status_len >= sizeof(status_line)) {
         return -1;
