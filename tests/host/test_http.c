@@ -21,6 +21,22 @@ static int parse(const char* raw) {
     return http_parse_request(raw, strlen(raw), &req);
 }
 
+static http_response_t res;
+
+// Status line of a generated response with this code, without the CRLF.
+static const char* status_line(int code) {
+    static char out[512];
+    size_t len = sizeof(out) - 1;
+    memset(&res, 0, sizeof(res));
+    res.status_code = code;
+    if (http_generate_response(&res, out, &len) != 0) return "";
+    out[len] = '\0';
+    for (size_t i = 0; i + 1 < len; i++) {
+        if (out[i] == '\r' && out[i + 1] == '\n') { out[i] = '\0'; break; }
+    }
+    return out;
+}
+
 int main(void) {
     printf("HTTP parser unit tests\n");
     printf("======================\n");
@@ -77,6 +93,12 @@ int main(void) {
     // Malformed request lines are rejected.
     EXPECT("missing request line CRLF rejected", parse("GET /health HTTP/1.1") != 0);
     EXPECT("request line without path rejected", parse("GET\r\n\r\n") != 0);
+
+    // Status lines carry the code that was set, listed or not.
+    EXPECT("200 status line", strcmp(status_line(200), "HTTP/1.1 200 OK") == 0);
+    EXPECT("501 status line", strcmp(status_line(501), "HTTP/1.1 501 Not Implemented") == 0);
+    EXPECT("unlisted code keeps its number",
+           strcmp(status_line(418), "HTTP/1.1 418 Unknown") == 0);
 
     printf("======================\n");
     printf("Results: %d passed, %d failed\n", passed, failed);
