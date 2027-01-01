@@ -398,6 +398,13 @@ int api_v1_init(llm_context_t* llm_ctx) {
     return 0;
 }
 
+// Streaming is not implemented, and a client that asked for it cannot read a
+// normal JSON reply.
+static int build_stream_error(http_response_t* response) {
+    return build_error_response(response, 400, "Streaming is not supported yet",
+                                "invalid_request_error", "stream", "stream_not_supported");
+}
+
 // ============================================================================
 // Endpoint Handlers
 // ============================================================================
@@ -425,6 +432,10 @@ int handle_v1_completions(http_request_t* request, http_response_t* response) {
     if (req.prompt[0] == '\0') {
         return build_error_response(response, 400, "Missing required field: prompt",
                                     "invalid_request_error", "prompt", "missing_field");
+    }
+
+    if (req.stream) {
+        return build_stream_error(response);
     }
 
     // Perform tokenization and generation
@@ -512,6 +523,10 @@ int handle_v1_chat_completions(http_request_t* request, http_response_t* respons
     if (req.message_count == 0) {
         return build_error_response(response, 400, "Missing required field: messages",
                                     "invalid_request_error", "messages", "missing_field");
+    }
+
+    if (req.stream) {
+        return build_stream_error(response);
     }
 
     // Placeholder response

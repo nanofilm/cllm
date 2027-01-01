@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `strncmp` compares bytes as unsigned, so strings with bytes above 0x7F
   sort correctly.
+- Requests with `"stream": true` get a 400 error instead of a non-streamed reply (#31).
 
 ## [0.1.0] - 2026-12-16
 

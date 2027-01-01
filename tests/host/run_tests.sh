@@ -83,4 +83,18 @@ gcc \
 echo "Running HTTP parser tests..."
 "${BUILD_DIR}/test_http"
 
+echo "Building host-side API v1 test..."
+gcc \
+    -I"${INCLUDE_DIR}" \
+    -fno-builtin \
+    "${SCRIPT_DIR}/test_api_v1.c" \
+    "${SRC_DIR}/api_v1.c" \
+    "${SRC_DIR}/json.c" \
+    "${SRC_DIR}/safestring.c" \
+    "${SRC_DIR}/string.c" \
+    -o "${BUILD_DIR}/test_api_v1"
+
+echo "Running API v1 tests..."
+"${BUILD_DIR}/test_api_v1"
+
 echo "Host tests passed."

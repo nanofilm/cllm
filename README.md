@@ -122,7 +122,7 @@ The kernel builds, boots in QEMU, has a working heap allocator, a minimal TCP/IP
 
 - Real LLM inference linked into the kernel binary (requires C++ runtime and OS stubs)
 - GPU acceleration (CUDA/Vulkan/Metal)
-- Streaming token generation
+- Streaming token generation (`"stream": true` gets a 400 error)
 
 ## Roadmap
 
